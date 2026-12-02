@@ -1,0 +1,75 @@
+using System;
+
+namespace TallerEstructurasDatos
+{
+    public class NodoProducto
+    {
+        public int Codigo;
+        public string Nombre;
+        public decimal Precio;
+        public int Cantidad;
+        public NodoProducto Siguiente;
+
+        public NodoProducto(int codigo, string nombre, decimal precio, int cantidad)
+        {
+            Codigo = codigo;
+            Nombre = nombre;
+            Precio = precio;
+            Cantidad = cantidad;
+            Siguiente = null;
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            NodoProducto prod1 = new NodoProducto(101, "Teclado", 45000m, 5);
+            NodoProducto prod2 = new NodoProducto(102, "Mouse", 25000m, 10);
+            NodoProducto prod3 = new NodoProducto(103, "Monitor", 550000m, 3);
+            NodoProducto prod4 = new NodoProducto(104, "Audifonos", 85000m, 6);
+            NodoProducto prod5 = new NodoProducto(105, "Webcam", 120000m, 4);
+
+            prod1.Siguiente = prod2;
+            prod2.Siguiente = prod3;
+            prod3.Siguiente = prod4;
+            prod4.Siguiente = prod5;
+
+            NodoProducto cabeza = prod1;
+
+            MostrarInventario(cabeza);
+
+            NodoProducto prod6 = new NodoProducto(106, "Mousepad", 30000m, 8);
+            prod5.Siguiente = prod6;
+
+            Console.WriteLine("\n--- SEXTO PRODUCTO ---");
+            MostrarInventario(cabeza);
+        }
+
+        static void MostrarInventario(NodoProducto cabeza)
+        {
+            NodoProducto actual = cabeza;
+            decimal totalInventario = 0m;
+            NodoProducto mayorPrecio = null;
+
+            while (actual != null)
+            {
+                Console.WriteLine($"Codigo: {actual.Codigo} | Nombre: {actual.Nombre} | Precio: {actual.Precio} | Cantidad: {actual.Cantidad}");
+                totalInventario += actual.Precio * actual.Cantidad;
+
+                if (mayorPrecio == null || actual.Precio > mayorPrecio.Precio)
+                {
+                    mayorPrecio = actual;
+                }
+
+                actual = actual.Siguiente;
+            }
+
+            Console.WriteLine($"\nValor total del inventario: {totalInventario}");
+            if (mayorPrecio != null)
+            {
+                Console.WriteLine($"Producto con mayor precio unitario: {mayorPrecio.Nombre} ({mayorPrecio.Precio})");
+            }
+        }
+    }
+}

@@ -1,0 +1,454 @@
+using System;
+using System.Globalization;
+
+// ===== Producto.cs =====
+public class Producto
+{
+    private static readonly CultureInfo CulturaColombia = new CultureInfo("es-CO");
+    private int cantidad;
+
+    // Estos datos no cambian una vez creado el producto
+    public int Codigo { get; }
+    public string Nombre { get; }
+    public string Categoria { get; }
+    public decimal Precio { get; }
+
+    // La cantidad si se puede modificar, pero nunca puede ser negativa
+    public int Cantidad
+    {
+        get { return cantidad; }
+        set
+        {
+            if (value < 0)
+                throw new ArgumentException("La cantidad no puede ser negativa.");
+            cantidad = value;
+        }
+    }
+
+    // Constructor: valida los datos antes de crear el producto
+    public Producto(int codigo, string nombre, string categoria, decimal precio, int cantidad)
+    {
+        if (codigo <= 0)
+            throw new ArgumentException("El código debe ser positivo.");
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new ArgumentException("El nombre no puede estar vacío.");
+        if (string.IsNullOrWhiteSpace(categoria))
+            throw new ArgumentException("La categoría no puede estar vacía.");
+        if (precio <= 0)
+            throw new ArgumentException("El precio debe ser mayor que cero.");
+
+        Codigo = codigo;
+        Nombre = nombre.Trim();
+        Categoria = categoria.Trim();
+        Precio = precio;
+        Cantidad = cantidad; // usa el set, que valida que no sea negativa
+    }
+
+    // Valor total del producto (precio x cantidad)
+    public decimal ValorTotal()
+    {
+        return Precio * Cantidad;
+    }
+
+    // Texto con los datos del producto para mostrarlo en consola
+    public override string ToString()
+    {
+        return $"Código: {Codigo} | {Nombre} | {Categoria} | " +
+               $"Precio: {Precio.ToString("C0", CulturaColombia)} | Cant.: {Cantidad}";
+    }
+}
+
+// ===== NodoProducto.cs =====
+public class NodoProducto
+{
+    public Producto Dato { get; }             // producto que guarda el nodo
+    public NodoProducto? Siguiente { get; set; } // siguiente nodo (null si es el último)
+
+    public NodoProducto(Producto producto)
+    {
+        Dato = producto;
+        Siguiente = null;
+    }
+}
+
+// ===== ListaProductos.cs =====
+public class ListaProductos
+{
+    // Primer nodo de la lista. Si es null, la lista está vacía
+    private NodoProducto? cabeza;
+
+    public ListaProductos()
+    {
+        cabeza = null;
+    }
+
+    // Revisa si la lista no tiene nodos
+    public bool EstaVacia()
+    {
+        return cabeza == null;
+    }
+
+    // Agrega un producto al inicio. Devuelve false si el código ya existe
+    public bool InsertarInicio(Producto producto)
+    {
+        if (BuscarProducto(producto.Codigo) != null)
+            return false;
+
+        NodoProducto nuevo = new NodoProducto(producto);
+        nuevo.Siguiente = cabeza; // primero se enlaza con la cabeza anterior
+        cabeza = nuevo;           // luego el nuevo nodo pasa a ser la cabeza
+        return true;
+    }
+
+    // Agrega un producto al final. Devuelve false si el código ya existe
+    public bool InsertarFinal(Producto producto)
+    {
+        if (BuscarProducto(producto.Codigo) != null)
+            return false;
+
+        NodoProducto nuevo = new NodoProducto(producto);
+
+        // Si la lista está vacía, el nuevo nodo es la cabeza
+        if (cabeza == null)
+        {
+            cabeza = nuevo;
+            return true;
+        }
+
+        // Si no, se recorre hasta el último nodo y se enlaza ahí
+        NodoProducto actual = cabeza;
+        while (actual.Siguiente != null)
+            actual = actual.Siguiente;
+
+        actual.Siguiente = nuevo;
+        return true;
+    }
+
+    // Muestra todos los productos de la lista
+    public void MostrarProductos()
+    {
+        if (EstaVacia())
+        {
+            Console.WriteLine("El inventario está vacío.");
+            return;
+        }
+
+        Console.WriteLine("\nLISTADO DE PRODUCTOS");
+        NodoProducto? actual = cabeza;
+        while (actual != null)
+        {
+            Console.WriteLine(actual.Dato);
+            actual = actual.Siguiente;
+        }
+    }
+
+    // Busca un producto por código. Devuelve null si no existe
+    public Producto? BuscarProducto(int codigo)
+    {
+        NodoProducto? actual = cabeza;
+        while (actual != null)
+        {
+            if (actual.Dato.Codigo == codigo)
+                return actual.Dato;
+            actual = actual.Siguiente;
+        }
+        return null;
+    }
+
+    // Elimina un producto por código. Devuelve false si no lo encuentra
+    public bool EliminarProducto(int codigo)
+    {
+        // Lista vacía
+        if (cabeza == null)
+            return false;
+
+        // El producto está en el primer nodo (o es el único)
+        if (cabeza.Dato.Codigo == codigo)
+        {
+            cabeza = cabeza.Siguiente;
+            return true;
+        }
+
+        // Nodo intermedio o último: se usan dos referencias
+        NodoProducto anterior = cabeza;
+        NodoProducto? actual = cabeza.Siguiente;
+        while (actual != null)
+        {
+            if (actual.Dato.Codigo == codigo)
+            {
+                anterior.Siguiente = actual.Siguiente; // se salta el nodo eliminado
+                return true;
+            }
+            anterior = actual;
+            actual = actual.Siguiente;
+        }
+        return false;
+    }
+
+    // Cambia la cantidad de un producto. No acepta valores negativos
+    public bool ActualizarCantidad(int codigo, int nuevaCantidad)
+    {
+        if (nuevaCantidad < 0)
+            return false;
+
+        Producto? producto = BuscarProducto(codigo);
+        if (producto == null)
+            return false;
+
+        producto.Cantidad = nuevaCantidad;
+        return true;
+    }
+
+    // Cuenta cuántos productos hay en la lista
+    public int ContarProductos()
+    {
+        int contador = 0;
+        NodoProducto? actual = cabeza;
+        while (actual != null)
+        {
+            contador++;
+            actual = actual.Siguiente;
+        }
+        return contador;
+    }
+
+    // Suma el precio x cantidad de todos los productos
+    public decimal CalcularValorInventario()
+    {
+        decimal total = 0;
+        NodoProducto? actual = cabeza;
+        while (actual != null)
+        {
+            total += actual.Dato.ValorTotal();
+            actual = actual.Siguiente;
+        }
+        return total;
+    }
+
+    // Suma las unidades de todos los productos
+    public int CalcularUnidadesTotales()
+    {
+        int total = 0;
+        NodoProducto? actual = cabeza;
+        while (actual != null)
+        {
+            total += actual.Dato.Cantidad;
+            actual = actual.Siguiente;
+        }
+        return total;
+    }
+
+    // Devuelve el producto con el precio unitario más alto
+    public Producto? ProductoMasCaro()
+    {
+        if (cabeza == null)
+            return null;
+
+        Producto masCaro = cabeza.Dato;
+        NodoProducto? actual = cabeza.Siguiente;
+        while (actual != null)
+        {
+            if (actual.Dato.Precio > masCaro.Precio)
+                masCaro = actual.Dato;
+            actual = actual.Siguiente;
+        }
+        return masCaro;
+    }
+
+    // Muestra los productos con menos de 5 unidades y devuelve cuántos hay
+    public int ProductosBajoStock()
+    {
+        int encontrados = 0;
+        NodoProducto? actual = cabeza;
+        while (actual != null)
+        {
+            if (actual.Dato.Cantidad < 5)
+            {
+                if (encontrados == 0)
+                    Console.WriteLine("\nPRODUCTOS CON BAJO STOCK");
+                Console.WriteLine(actual.Dato);
+                encontrados++;
+            }
+            actual = actual.Siguiente;
+        }
+        return encontrados;
+    }
+}
+
+// ===== Program.cs =====
+class Program
+{
+    static void Main()
+    {
+        ListaProductos lista = new ListaProductos();
+        int opcion;
+
+        do
+        {
+            Console.WriteLine("\n=== INVENTARIO INTELIGENTE ===");
+            Console.WriteLine("1.  Insertar producto al inicio");
+            Console.WriteLine("2.  Insertar producto al final");
+            Console.WriteLine("3.  Mostrar productos");
+            Console.WriteLine("4.  Buscar producto");
+            Console.WriteLine("5.  Eliminar producto");
+            Console.WriteLine("6.  Actualizar cantidad");
+            Console.WriteLine("7.  Contar productos");
+            Console.WriteLine("8.  Calcular valor del inventario");
+            Console.WriteLine("9.  Producto más caro");
+            Console.WriteLine("10. Productos con bajo stock (< 5)");
+            Console.WriteLine("0.  Salir");
+            opcion = LeerEntero("Seleccione una opción: ");
+
+            switch (opcion)
+            {
+                case 1:
+                case 2:
+                    {
+                        Producto producto = LeerProducto(lista);
+                        bool agregado = opcion == 1
+                            ? lista.InsertarInicio(producto)
+                            : lista.InsertarFinal(producto);
+                        Console.WriteLine(agregado ? "Producto registrado." : "El código ya existe.");
+                        break;
+                    }
+                case 3:
+                    lista.MostrarProductos();
+                    break;
+                case 4:
+                    {
+                        int codigo = LeerEntero("Código a buscar: ");
+                        Producto? encontrado = lista.BuscarProducto(codigo);
+                        Console.WriteLine(encontrado == null
+                            ? "Producto no encontrado."
+                            : encontrado.ToString());
+                        break;
+                    }
+                case 5:
+                    {
+                        int codigo = LeerEntero("Código a eliminar: ");
+                        Console.WriteLine(lista.EliminarProducto(codigo)
+                            ? "Producto eliminado."
+                            : "El código no existe o la lista está vacía.");
+                        break;
+                    }
+                case 6:
+                    {
+                        int codigo = LeerEntero("Código del producto: ");
+                        if (lista.BuscarProducto(codigo) == null)
+                        {
+                            Console.WriteLine("El código no existe.");
+                            break;
+                        }
+                        int cantidad = LeerCantidad("Nueva cantidad (0 o más): ");
+                        lista.ActualizarCantidad(codigo, cantidad);
+                        Console.WriteLine("Cantidad actualizada.");
+                        break;
+                    }
+                case 7:
+                    Console.WriteLine($"Total de referencias: {lista.ContarProductos()}");
+                    Console.WriteLine($"Total de unidades: {lista.CalcularUnidadesTotales()}");
+                    break;
+                case 8:
+                    Console.WriteLine("Valor del inventario: " +
+                        lista.CalcularValorInventario().ToString("C0", new CultureInfo("es-CO")) + " COP");
+                    break;
+                case 9:
+                    {
+                        Producto? masCaro = lista.ProductoMasCaro();
+                        Console.WriteLine(masCaro == null
+                            ? "El inventario está vacío."
+                            : "Producto más caro: " + masCaro);
+                        break;
+                    }
+                case 10:
+                    if (lista.EstaVacia())
+                        Console.WriteLine("El inventario está vacío.");
+                    else if (lista.ProductosBajoStock() == 0)
+                        Console.WriteLine("No hay productos con bajo stock.");
+                    break;
+                case 0:
+                    Console.WriteLine("Programa finalizado.");
+                    break;
+                default:
+                    Console.WriteLine("Opción incorrecta.");
+                    break;
+            }
+        } while (opcion != 0);
+    }
+
+    // Lee un entero y repite la pregunta si el usuario escribe otra cosa
+    static int LeerEntero(string mensaje)
+    {
+        while (true)
+        {
+            Console.Write(mensaje);
+            if (int.TryParse(Console.ReadLine(), out int numero))
+                return numero;
+            Console.WriteLine("Ingrese un entero válido.");
+        }
+    }
+
+    // Lee una cantidad (0 o más)
+    static int LeerCantidad(string mensaje)
+    {
+        while (true)
+        {
+            int cantidad = LeerEntero(mensaje);
+            if (cantidad >= 0)
+                return cantidad;
+            Console.WriteLine("La cantidad no puede ser negativa.");
+        }
+    }
+
+    // Lee un texto que no puede estar vacío
+    static string LeerTexto(string mensaje)
+    {
+        string texto;
+        do
+        {
+            Console.Write(mensaje);
+            texto = Console.ReadLine()?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(texto))
+                Console.WriteLine("El campo no puede estar vacío.");
+        } while (string.IsNullOrWhiteSpace(texto));
+        return texto;
+    }
+
+    // Lee un precio mayor que cero (sin separador de miles, ej: 85000)
+    static decimal LeerPrecio(string mensaje)
+    {
+        while (true)
+        {
+            Console.Write(mensaje);
+            string entrada = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
+            if (decimal.TryParse(entrada, NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out decimal precio) && precio > 0)
+                return precio;
+            Console.WriteLine("Ingrese un precio válido mayor que cero (ej: 85000).");
+        }
+    }
+
+    // Pide los datos del producto validando cada uno
+    static Producto LeerProducto(ListaProductos lista)
+    {
+        int codigo;
+        while (true)
+        {
+            codigo = LeerEntero("Código positivo: ");
+            if (codigo <= 0)
+                Console.WriteLine("El código debe ser positivo.");
+            else if (lista.BuscarProducto(codigo) != null)
+                Console.WriteLine("Ese código ya existe, use otro.");
+            else
+                break;
+        }
+
+        string nombre = LeerTexto("Nombre: ");
+        string categoria = LeerTexto("Categoría: ");
+        decimal precio = LeerPrecio("Precio (COP): ");
+        int cantidad = LeerCantidad("Cantidad: ");
+
+        return new Producto(codigo, nombre, categoria, precio, cantidad);
+    }
+}
+
